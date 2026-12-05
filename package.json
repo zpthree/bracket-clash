@@ -1,0 +1,33 @@
+{
+  "name": "bracket-clash",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "dev:local": "node scripts/dev.mjs",
+    "test": "tsx --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "build": "vite build",
+    "start": "node build"
+  },
+  "dependencies": {
+    "@sveltejs/adapter-node": "^5.5.8",
+    "@sveltejs/kit": "^2.70.4",
+    "mongodb": "^6.22.0",
+    "svelte": "^5.60.2"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "@sveltejs/vite-plugin-svelte": "^5.1.1",
+    "@types/node": "^22.20.7",
+    "mongodb-memory-server": "^11.4.0",
+    "svelte-check": "^4.7.9",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6"
+  },
+  "overrides": {
+    "cookie": "0.7.2"
+  }
+}

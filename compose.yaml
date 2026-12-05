@@ -1,0 +1,24 @@
+services:
+  app:
+    build: .
+    environment:
+      MONGODB_URI: mongodb://mongo:27017
+      ORIGIN: http://127.0.0.1:10320
+      BODY_SIZE_LIMIT: 4K
+    ports:
+      - '127.0.0.1:10320:10320'
+    depends_on:
+      mongo:
+        condition: service_healthy
+  mongo:
+    image: mongo:8.2
+    command: ["mongod", "--bind_ip_all", "--storageEngine", "wiredTiger"]
+    volumes:
+      - bracket_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+volumes:
+  bracket_mongo:
