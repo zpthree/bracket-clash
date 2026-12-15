@@ -1,4 +1,6 @@
 import { randomBytes } from 'node:crypto';
+import { dev } from '$app/environment';
+import { isPreviewHost } from '../preview-hosts';
 import { env } from '$env/dynamic/private';
 import { json, type RequestEvent } from '@sveltejs/kit';
 import { RuleError } from '../domain';
@@ -7,8 +9,9 @@ import { TournamentStore } from './store';
 export const noCache = { 'cache-control': 'no-store' };
 let store: TournamentStore | undefined;
 export function database() {
-  if (!env.MONGODB_URI) throw new Error('MONGODB_URI is required');
-  return store ??= new TournamentStore(env.MONGODB_URI);
+  const uri = env.MONGODB_URI || (dev ? 'mongodb://127.0.0.1:27017' : '');
+  if (!uri) throw new Error('MONGODB_URI is required');
+  return store ??= new TournamentStore(uri);
 }
 
 export function codeParam(value: string | undefined) {
@@ -20,16 +23,22 @@ export const opaqueToken = () => randomBytes(32).toString('base64url');
 export const hostCookie = (code: string) => `bc_host_${code}`;
 const voterCookie = 'bc_voter';
 
+function browserOrigin(url: URL) {
+  // The development preview proxy terminates HTTPS before forwarding to Vite.
+  if (dev && isPreviewHost(url.hostname)) return `https://${url.host}`;
+  return url.origin;
+}
+
 export function setCookie(event: RequestEvent, name: string, value: string, path: string) {
   event.cookies.set(name, value, {
-    path, httpOnly: true, sameSite: 'strict', secure: event.url.protocol === 'https:', maxAge: 60 * 60 * 24 * 365
+    path, httpOnly: true, sameSite: 'strict', secure: browserOrigin(event.url).startsWith('https://'), maxAge: 60 * 60 * 24 * 365
   });
 }
 
 export function browserToken(event: RequestEvent, initialize = false) {
-  const current = event.cookies.get(voterCookie);
+  const current = event.cookies.get?.(voterCookie);
   if (current && /^[A-Za-z0-9_-]{43}$/.test(current)) return current;
-  if (!initialize) throw new RuleError(403, 'Open the matchup page to enable browser voting.');
+  if (!initialize) throw new RuleError(403, 'Open the room page to enable voting.');
   const token = opaqueToken();
   setCookie(event, voterCookie, token, '/');
   return token;
@@ -51,7 +60,7 @@ export async function api(handler: () => Promise<Response>) {
 
 export async function readMutation(event: RequestEvent) {
   const { request, url } = event;
-  if (request.headers.get('origin') !== url.origin) throw new RuleError(403, 'Request origin is not allowed.');
+  if (request.headers.get('origin') !== browserOrigin(url)) throw new RuleError(403, 'Request origin is not allowed.');
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
     throw new RuleError(415, 'Send an application/json request.');
   }
@@ -89,7 +98,7 @@ export function fields(data: Record<string, unknown>, keys: string[]) {
 }
 
 export function matchId(value: unknown) {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 14) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0 || value > 62) {
     throw new RuleError(400, 'Invalid matchup.');
   }
   return value;

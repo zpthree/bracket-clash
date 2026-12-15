@@ -1,5 +1,12 @@
 import { MongoClient } from 'mongodb';
-import { RuleError, vote, type Slot, type Tournament } from '../domain';
+import {
+  RuleError,
+  settleAllVotedMatch,
+  shouldEndMatchEarly,
+  vote,
+  type Slot,
+  type Tournament
+} from '../domain';
 
 export class TournamentStore {
   private client: MongoClient;
@@ -34,20 +41,47 @@ export class TournamentStore {
     await insertion;
   }
 
-  async castVote(code: string, id: number, voter: string, slot: Slot) {
+  async castVote(code: string, id: number, voter: string, slot: Slot, now = Date.now()) {
     const tournament = await this.collection.findOneAndUpdate({
       _id: code,
+      phase: 'live',
       active: id,
       [`matches.${id}.status`]: 'open',
       [`matches.${id}.ballots.voter`]: { $ne: voter },
-      [`matches.${id}.ballots.9999`]: { $exists: false }
+      [`matches.${id}.ballots.9999`]: { $exists: false },
+      $and: [
+        {
+          $or: [
+            { 'participants.0': { $exists: false } },
+            { 'participants.id': voter }
+          ]
+        },
+        {
+          $or: [
+            { [`matches.${id}.endsAt`]: null },
+            { [`matches.${id}.endsAt`]: { $exists: false } },
+            { [`matches.${id}.endsAt`]: { $gt: now } }
+          ]
+        }
+      ]
     }, {
       $push: { [`matches.${id}.ballots`]: { voter, slot } },
       $inc: { version: 1 }
     }, { returnDocument: 'after' });
-    if (tournament) return tournament;
-    // Reuse domain validation for meaningful stale/closed/duplicate/limit errors.
-    vote(await this.get(code), id, voter, slot);
+    if (tournament) {
+      if (shouldEndMatchEarly(tournament, id)) {
+        try {
+          return await this.change(code, (current) => {
+            settleAllVotedMatch(current, now);
+          });
+        } catch {
+          return await this.get(code);
+        }
+      }
+      return tournament;
+    }
+    // Reuse domain validation for meaningful lobby/stale/closed/sign-in/duplicate/limit/expired errors.
+    vote(await this.get(code), id, voter, slot, now);
     throw new RuleError(409, 'The matchup changed. Try again.');
   }
 

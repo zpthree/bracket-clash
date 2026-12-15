@@ -36,3 +36,27 @@ test('actual creation route returns friendly 429 and Retry-After despite cookie/
     await Promise.all([mongo.close(), store?.close(), vite.close()]);
   }
 });
+
+test('preview mutations require the HTTPS origin for the requested preview host', async () => {
+  const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' });
+  try {
+    const http = await vite.ssrLoadModule('/src/lib/server/http.ts');
+    for (const host of ['5173--main--bracket-clash--zach.redtail.codes', '43210--preview.redtail.codes']) {
+      const url = new URL(`http://${host}/api/tournaments`);
+      const send = (origin?: string) => http.readMutation({
+        url,
+        request: new Request(url, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', ...(origin ? { origin } : {}) },
+          body: '{}'
+        })
+      });
+      assert.deepEqual(await send(`https://${host}`), {});
+      for (const origin of [undefined, url.origin, 'https://other.redtail.codes', 'https://unrelated.example']) {
+        await assert.rejects(send(origin), { status: 403 });
+      }
+    }
+  } finally {
+    await vite.close();
+  }
+});

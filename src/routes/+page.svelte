@@ -1,51 +1,35 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
+  import { onMount } from 'svelte';
+  import { randomAvatar } from '$lib/avatars';
   import { message, tournamentRequest } from '$lib/client';
+  import AppHeader from '$lib/components/AppHeader.svelte';
+  import Icon from '$lib/components/Icon.svelte';
+  import TrophyArt from '$lib/components/TrophyArt.svelte';
+  import { DEFAULT_TIME_LIMIT_SECONDS } from '$lib/domain';
 
   let ready = $state(false);
-  onMount(() => { ready = true; });
-
-  let name = $state('');
-  let size = $state(4);
-  let entrants = $state(Array<string>(16).fill(''));
   let code = $state('');
-  let busy = $state<'create' | 'join' | 'example' | null>(null);
-  let createError = $state('');
   let joinError = $state('');
   let exampleError = $state('');
-  const endpoint = '/api/tournaments';
+  let busy = $state<'join' | 'example' | null>(null);
 
-  async function create(example = false) {
-    if (busy) return;
-    busy = example ? 'example' : 'create';
-    createError = '';
-    exampleError = '';
-    try {
-      const tournament = await tournamentRequest(endpoint, example
-        ? { name: 'The Snack Showdown', entrants: ['Popcorn', 'Pretzels', 'Nachos', 'Onion rings'] }
-        : { name, entrants: entrants.slice(0, size) });
-      await goto(`/t/${tournament.code}`);
-    } catch (error) {
-      if (example) exampleError = message(error);
-      else createError = message(error);
-    } finally {
-      busy = null;
-    }
-  }
+  onMount(() => {
+    ready = true;
+  });
 
-  async function join(event: SubmitEvent) {
+  async function joinRoom(event: SubmitEvent) {
     event.preventDefault();
     if (busy) return;
     joinError = '';
     const normalized = code.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(normalized)) {
-      joinError = 'Enter the six-character tournament code.';
+      joinError = 'Enter the six-character room code.';
       return;
     }
     busy = 'join';
     try {
-      await tournamentRequest(`${endpoint}/${normalized}`);
+      await tournamentRequest(`/api/tournaments/${normalized}`);
       await goto(`/t/${normalized}`);
     } catch (error) {
       joinError = message(error);
@@ -53,80 +37,109 @@
       busy = null;
     }
   }
+
+  async function launchExample() {
+    if (busy) return;
+    busy = 'example';
+    exampleError = '';
+    try {
+      const created = await tournamentRequest('/api/tournaments', {
+        name: 'Snack Showdown',
+        entrants: [
+          'Popcorn', 'Nachos', 'Fries', 'Pretzels',
+          'Churros', 'Onion rings', 'Chips & guac', 'Tater tots'
+        ],
+        timeLimitSeconds: DEFAULT_TIME_LIMIT_SECONDS,
+        endRoundWhenAllVoted: true,
+        hostName: 'Host',
+        hostAvatar: randomAvatar()
+      });
+      await goto(`/t/${created.code}`);
+    } catch (error) {
+      exampleError = message(error);
+    } finally {
+      busy = null;
+    }
+  }
 </script>
 
 <svelte:head>
-  <title>Bracket Clash | Tournament desk</title>
-  <meta name="description" content="Set the bracket, share the code, and vote through to a champion." />
+  <title>Bracket Clash | Live Matchday Tournaments</title>
+  <meta name="description" content="Create a live tournament room, share the code, let everyone sign in with an avatar, and vote one matchup at a time until a champion is crowned." />
 </svelte:head>
 
-<main class="shell" id="main">
-  <div class="mast">
-    <p class="eyebrow">Tournament desk</p>
-    <h1>Settle it in <span>the bracket.</span></h1>
-    <p>Seed your contenders, share a code, and let the room vote through to a champion.</p>
-  </div>
+<div class="mc-app">
+  <AppHeader ctaHref="/create" ctaLabel="Host a room" />
 
-  <div class="workspace">
-    <section class="panel" aria-labelledby="create-heading">
-      <div class="panel-bar lime"><span class="eyebrow">Host desk</span><span>Setup</span></div>
-      <div class="panel-body">
-        <h2 id="create-heading">Create a tournament</h2>
-        <form onsubmit={(event) => { event.preventDefault(); void create(); }}>
-          <label for="tournament-name">Tournament name</label>
-          <input id="tournament-name" bind:value={name} disabled={!ready} required maxlength="60" placeholder="e.g. The Friday Finals" />
-          <fieldset>
-            <legend>Bracket size</legend>
-            <div class="size-picker">
-              {#each [2, 4, 8, 16] as option}
-                <label class="size-option">
-                  <input type="radio" name="size" value={option} bind:group={size} disabled={!ready} />
-                  <span>{option}</span>
-                </label>
-              {/each}
-            </div>
-          </fieldset>
-          <fieldset>
-            <legend>Entrants in seed order</legend>
-            <p class="hint">Seeds 1 and 2 meet first, then 3 and 4, and so on.</p>
-            <div class="seed-grid">
-              {#each Array(size) as _, index (index)}
-                <div class="seed">
-                  <label for={'seed-' + index}>Seed {String(index + 1).padStart(2, '0')}</label>
-                  <input id={'seed-' + index} bind:value={entrants[index]} disabled={!ready} required maxlength="40" placeholder="Entrant name" />
-                </div>
-              {/each}
-            </div>
-          </fieldset>
-          {#if createError}<p class="error" role="alert">{createError}</p>{/if}
-          <button class="lime" disabled={!ready || busy !== null}>{busy === 'create' ? 'Creating tournament…' : 'Create tournament'}</button>
+  <main id="main" class="mc-split">
+    <section class="mc-poster">
+      <div class="mc-poster-dots" aria-hidden="true"></div>
+      <div class="mc-meta">
+        <span class="mc-meta-live"><i class="mc-dot"></i> Live tournament rooms</span>
+        <span>Up to 64 contenders</span>
+      </div>
+
+      <h1 class="mc-poster-title">Settle it in the bracket.</h1>
+      <p class="mc-poster-copy">
+        Open a room with a joinable code, let participants sign in with shuffled avatars, configure your tournament settings, and start whenever you’re ready.
+      </p>
+
+      <div class="mc-poster-cup-wrap">
+        <TrophyArt />
+      </div>
+
+      <div class="mc-poster-actions">
+        <a class="mc-launch" href="/create">
+          <span>Create a tournament</span>
+          <Icon name="arrow" size={30} class="mc-launch-arrow" />
+        </a>
+        <button
+          type="button"
+          class="mc-btn mc-btn-paper"
+          disabled={!ready || busy !== null}
+          onclick={launchExample}
+        >
+          <Icon name="trophy" size={18} />
+          <span>{busy === 'example' ? 'Opening Snack Showdown…' : 'Try Snack Showdown'}</span>
+        </button>
+      </div>
+      {#if exampleError}
+        <p class="mc-error" role="alert">{exampleError}</p>
+      {/if}
+    </section>
+
+    <section class="mc-landing-right">
+      <div class="mc-card" id="join">
+        <div class="mc-card-head">
+          <h2>Join a room</h2>
+        </div>
+        <p>Have a join code from your host? Enter it to sign in, pick your character, and join the lineup.</p>
+        <form onsubmit={joinRoom} style="margin-top: 16px;">
+          <label class="mc-label" for="home-join-code">Room code</label>
+          <input
+            id="home-join-code"
+            class="mc-input mc-code-input"
+            bind:value={code}
+            disabled={!ready}
+            maxlength="6"
+            autocomplete="off"
+            autocapitalize="characters"
+            spellcheck="false"
+            required
+            placeholder="K7MX4P"
+          />
+          {#if joinError}<p class="mc-error" role="alert">{joinError}</p>{/if}
+          <button
+            type="submit"
+            class="mc-launch"
+            style="margin-top: 16px;"
+            disabled={!ready || busy !== null}
+          >
+            <span>{busy === 'join' ? 'Finding room…' : 'Enter room'}</span>
+            <Icon name="arrow" size={28} class="mc-launch-arrow" />
+          </button>
         </form>
       </div>
     </section>
-
-    <aside class="side-stack">
-      <section class="panel" aria-labelledby="join-heading">
-        <div class="panel-bar coral"><span class="eyebrow">Voter desk</span><span>Entry</span></div>
-        <div class="panel-body">
-          <h2 id="join-heading">Join a bracket</h2>
-          <p>Use the code your host shared to open the current matchup.</p>
-          <form onsubmit={join}>
-            <label for="join-code">Tournament code</label>
-            <input class="code-input" id="join-code" bind:value={code} disabled={!ready} maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" required placeholder="ABC123" />
-            {#if joinError}<p class="error" role="alert">{joinError}</p>{/if}
-            <button class="dark" disabled={!ready || busy !== null}>{busy === 'join' ? 'Joining…' : 'Join tournament'}</button>
-          </form>
-        </div>
-      </section>
-      <section class="panel sample" aria-labelledby="example-heading">
-        <div class="panel-body">
-          <p class="eyebrow">Practice bracket</p>
-          <h2 id="example-heading">Try the Snack Showdown</h2>
-          <p>Start an example with four sample entrants and zero votes. You’ll be the host.</p>
-          {#if exampleError}<p class="error" role="alert">{exampleError}</p>{/if}
-          <button type="button" disabled={!ready || busy !== null} onclick={() => create(true)}>{busy === 'example' ? 'Creating example…' : 'Create example tournament'}</button>
-        </div>
-      </section>
-    </aside>
-  </div>
-</main>
+  </main>
+</div>
