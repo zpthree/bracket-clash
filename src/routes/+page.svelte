@@ -66,7 +66,7 @@
 </svelte:head>
 
 <div class="mc-app">
-  <AppHeader navHref="#how-it-works" navLabel="How it works" ctaHref="/join" ctaLabel="Join a room" />
+  <AppHeader ctaHref="/join" ctaLabel="Join a room" />
 
   <main id="main" class="mc-home">
     <section class="mc-home-poster">
