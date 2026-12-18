@@ -1,6 +1,8 @@
 import { isValidAvatar, normalizeAvatar, type Avatar } from './avatars';
 
 export type Slot = 0 | 1;
+export type TieBreaker = 'host' | 'random';
+export const DEFAULT_TIE_BREAKER: TieBreaker = 'host';
 export type MatchStatus = 'pending' | 'open' | 'closed' | 'revealing' | 'complete';
 export type TournamentPhase = 'lobby' | 'live' | 'complete';
 
@@ -25,6 +27,7 @@ export interface Match {
   status: MatchStatus;
   ballots: { voter: string; slot: Slot }[];
   winner: Slot | null;
+  tieBreaker?: TieBreaker;
   endsAt: number | null;
 }
 
@@ -38,15 +41,20 @@ export interface Tournament {
   champion: string | null;
   timeLimitSeconds: number | null;
   endRoundWhenAllVoted: boolean;
+  tieBreaker?: TieBreaker;
   participants: Participant[];
   matches: Match[];
   createdAt?: Date;
   expiresAt?: Date;
 }
 
-export interface CreateTournamentOptions {
+export interface TournamentSettings {
   timeLimitSeconds?: unknown;
   endRoundWhenAllVoted?: unknown;
+  tieBreaker?: unknown;
+}
+
+export interface CreateTournamentOptions extends TournamentSettings {
   hostParticipant?: {
     id: string;
     name?: unknown;
@@ -153,6 +161,13 @@ export function parseEndRoundWhenAllVoted(value: unknown): boolean {
   return value;
 }
 
+function parseTieBreaker(value: unknown = DEFAULT_TIE_BREAKER): TieBreaker {
+  if (value !== 'host' && value !== 'random') {
+    throw new RuleError(400, 'Choose host or random selection for ties.');
+  }
+  return value;
+}
+
 export function createTournament(
   code: string,
   name: unknown,
@@ -178,6 +193,7 @@ export function createTournament(
   const bracketSize = bracketSizeFor(names.length);
   const firstRoundMatches = bracketSize / 2;
   const endRoundWhenAllVoted = parseEndRoundWhenAllVoted(options.endRoundWhenAllVoted);
+  const tieBreaker = parseTieBreaker(options.tieBreaker);
 
   const byes = bracketSize - names.length;
   const byeSlots = new Map<number, string>();
@@ -251,6 +267,7 @@ export function createTournament(
     champion: null,
     timeLimitSeconds: limit,
     endRoundWhenAllVoted,
+    tieBreaker,
     participants,
     matches
   };
@@ -317,17 +334,23 @@ export function startTournament(tournament: Tournament, now = Date.now()) {
 
 export function updateTournamentSettings(
   tournament: Tournament,
-  timeLimitSeconds: unknown,
-  endRoundWhenAllVoted: unknown,
+  settings: TournamentSettings,
   now = Date.now()
 ) {
   if (tournamentPhase(tournament) === 'complete') {
     throw new RuleError(409, 'Settings cannot be changed after a tournament is complete.');
   }
+  const {
+    timeLimitSeconds = tournament.timeLimitSeconds,
+    endRoundWhenAllVoted = normalizedEndRoundWhenAllVoted(tournament),
+    tieBreaker = tournament.tieBreaker
+  } = settings;
   const limit = parseTimeLimit(timeLimitSeconds);
   const endWhenAllVoted = parseEndRoundWhenAllVoted(endRoundWhenAllVoted);
+  const rule = parseTieBreaker(tieBreaker);
   tournament.timeLimitSeconds = limit;
   tournament.endRoundWhenAllVoted = endWhenAllVoted;
+  tournament.tieBreaker = rule;
 
   if (tournamentPhase(tournament) === 'live' && tournament.active !== null) {
     const match = tournament.matches[tournament.active];
@@ -340,6 +363,9 @@ export function updateTournamentSettings(
         match.endsAt = Math.min(match.endsAt, now + limit * 1000);
       }
       settleAllVotedMatch(tournament, now);
+    } else if (match.status === 'closed' && rule === 'random') {
+      const [first, second] = counts(match);
+      if (first === second) revealRandomWinner(tournament, tournament.active, now);
     }
   }
 }
@@ -389,6 +415,7 @@ export function publicTournament(tournament: Tournament) {
     champion: tournament.champion,
     timeLimitSeconds: tournament.timeLimitSeconds ?? null,
     endRoundWhenAllVoted: normalizedEndRoundWhenAllVoted(tournament),
+    tieBreaker: tournament.tieBreaker ?? DEFAULT_TIE_BREAKER,
     participantCount: participants.length,
     participants: participants.slice(0, MAX_PUBLIC_PARTICIPANTS).map((entry, idx) => ({
       index: idx + 1,
@@ -412,6 +439,7 @@ export function publicTournament(tournament: Tournament) {
         voteCount: match.ballots.length,
         counts: votesRevealed ? counts(match) : null,
         winner: match.winner,
+        tieBreaker: match.tieBreaker ?? null,
         endsAt: match.endsAt ?? null,
         votedAvatars
       };
@@ -434,12 +462,33 @@ export function revealMatch(
   id: number,
   winner: Slot,
   now = Date.now(),
-  revealSeconds = REVEAL_DURATION_SECONDS
+  tieBreaker?: TieBreaker
 ) {
   const match = activeMatch(tournament, id);
   match.status = 'revealing';
   match.winner = winner;
-  match.endsAt = now + revealSeconds * 1000;
+  if (tieBreaker) match.tieBreaker = tieBreaker;
+  match.endsAt = now + REVEAL_DURATION_SECONDS * 1000;
+}
+
+function revealRandomWinner(tournament: Tournament, id: number, now: number) {
+  const [draw] = crypto.getRandomValues(new Uint8Array(1));
+  revealMatch(tournament, id, draw < 128 ? 0 : 1, now, 'random');
+}
+
+export function closeVoting(tournament: Tournament, id: number, source: 'manual' | 'automatic', now: number) {
+  const match = activeMatch(tournament, id);
+  if (match.status !== 'open') throw new RuleError(409, 'Voting is already closed.');
+  const [first, second] = counts(match);
+  if (first === second && tournament.tieBreaker === 'random') {
+    revealRandomWinner(tournament, id, now);
+  } else if (first !== second && source === 'automatic') {
+    revealMatch(tournament, id, first > second ? 0 : 1, now);
+  } else {
+    // Manual closes still let the host confirm a clear winner or resolve a tie.
+    match.status = 'closed';
+    match.endsAt = null;
+  }
 }
 
 export function advanceMatch(tournament: Tournament, id: number, winner: Slot, now = Date.now()) {
@@ -494,9 +543,7 @@ export function settleExpiredMatch(tournament: Tournament, now = Date.now()): bo
     completeRevealingMatch(tournament, id, now);
     return true;
   }
-  const [first, second] = counts(match);
-  const winner: Slot = first >= second ? 0 : 1;
-  revealMatch(tournament, id, winner, now);
+  closeVoting(tournament, id, 'automatic', now);
   return true;
 }
 
@@ -516,14 +563,7 @@ export function settleAllVotedMatch(tournament: Tournament, now = Date.now()): b
   if (tournament.active === null) return false;
   const id = tournament.active;
   if (!shouldEndMatchEarly(tournament, id)) return false;
-  const match = tournament.matches[id];
-  const [first, second] = counts(match);
-  if (first === second) {
-    match.status = 'closed';
-    match.endsAt = null;
-  } else {
-    revealMatch(tournament, id, first > second ? 0 : 1, now);
-  }
+  closeVoting(tournament, id, 'automatic', now);
   return true;
 }
 

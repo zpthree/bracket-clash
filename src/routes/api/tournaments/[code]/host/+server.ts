@@ -12,11 +12,12 @@ export const POST: RequestHandler = (event) => api(async () => {
     fields(data, ['action']);
     command = { action: 'start' };
   } else if (data.action === 'settings') {
-    fields(data, ['action', 'timeLimitSeconds', 'endRoundWhenAllVoted']);
+    fields(data, ['action', 'timeLimitSeconds', 'endRoundWhenAllVoted', 'tieBreaker']);
     command = {
       action: 'settings',
       timeLimitSeconds: data.timeLimitSeconds,
-      endRoundWhenAllVoted: data.endRoundWhenAllVoted
+      endRoundWhenAllVoted: data.endRoundWhenAllVoted,
+      tieBreaker: data.tieBreaker
     };
   } else if (data.action === 'close') {
     fields(data, ['action', 'match']);

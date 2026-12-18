@@ -12,12 +12,13 @@ const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export const POST: RequestHandler = (event) => api(async () => {
   const data = await readMutation(event);
-  fields(data, ['name', 'entrants', 'timeLimitSeconds', 'endRoundWhenAllVoted', 'hostName', 'hostAvatar']);
+  fields(data, ['name', 'entrants', 'timeLimitSeconds', 'endRoundWhenAllVoted', 'tieBreaker', 'hostName', 'hostAvatar']);
 
   const hostAvatar = data.hostAvatar === undefined ? randomAvatar() : data.hostAvatar;
   const validationOptions = {
     timeLimitSeconds: data.timeLimitSeconds,
     endRoundWhenAllVoted: data.endRoundWhenAllVoted,
+    tieBreaker: data.tieBreaker,
     hostParticipant: {
       id: 'CHECK_HOST',
       name: data.hostName,
@@ -32,13 +33,8 @@ export const POST: RequestHandler = (event) => api(async () => {
   const token = opaqueToken();
   const voterId = hashToken(browserToken(event, true));
   const createOptions = {
-    timeLimitSeconds: data.timeLimitSeconds,
-    endRoundWhenAllVoted: data.endRoundWhenAllVoted,
-    hostParticipant: {
-      id: voterId,
-      name: data.hostName,
-      avatar: hostAvatar
-    }
+    ...validationOptions,
+    hostParticipant: { ...validationOptions.hostParticipant, id: voterId }
   };
 
   for (let attempt = 0; attempt < 8; attempt++) {

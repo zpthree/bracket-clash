@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import {
   activeMatch,
+  closeVoting,
   completeRevealingMatch,
   counts,
   revealMatch,
@@ -8,7 +9,8 @@ import {
   startTournament,
   updateTournamentSettings,
   type Slot,
-  type Tournament
+  type Tournament,
+  type TournamentSettings
 } from '../domain';
 
 export const hashToken = (value: string) => createHash('sha256').update(value).digest('hex');
@@ -19,7 +21,7 @@ export function isHost(tournament: Tournament, token: string | undefined) {
 
 export type HostCommand =
   | { action: 'start' }
-  | { action: 'settings'; timeLimitSeconds: unknown; endRoundWhenAllVoted: unknown }
+  | ({ action: 'settings' } & TournamentSettings)
   | { action: 'close'; match: number }
   | { action: 'advance'; match: number; winner?: Slot }
   | { action: 'next'; match: number };
@@ -31,25 +33,23 @@ export function hostAction(tournament: Tournament, token: string | undefined, co
     return;
   }
   if (command.action === 'settings') {
-    updateTournamentSettings(tournament, command.timeLimitSeconds, command.endRoundWhenAllVoted, now);
+    updateTournamentSettings(tournament, command, now);
     return;
   }
-  const match = activeMatch(tournament, command.match);
   if (command.action === 'close') {
-    if (match.status !== 'open') throw new RuleError(409, 'Voting is already closed.');
-    match.status = 'closed';
-    match.endsAt = null;
+    closeVoting(tournament, command.match, 'manual', now);
     return;
   }
   if (command.action === 'next') {
     completeRevealingMatch(tournament, command.match, now);
     return;
   }
+  const match = activeMatch(tournament, command.match);
   if (match.status !== 'closed') throw new RuleError(409, 'Close voting before advancing.');
   const [first, second] = counts(match);
   const tied = first === second;
   if (tied && command.winner === undefined) throw new RuleError(409, 'Choose a tied contender to advance.');
   if (!tied && command.winner !== undefined) throw new RuleError(409, 'The contender with more votes advances.');
   const winner = tied ? command.winner! : first > second ? 0 : 1;
-  revealMatch(tournament, command.match, winner, now);
+  revealMatch(tournament, command.match, winner, now, tied ? 'host' : undefined);
 }

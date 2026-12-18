@@ -35,7 +35,9 @@ test('same-browser tabs synchronize receipts, duplicate rejection refreshes elig
     await guest.getByLabel('Display name').fill('Guest');
     await guest.getByRole('button', { name: 'Sign in & join' }).click();
 
-    for (const page of [host, peer, stale, guest]) await expect(page.getByText('Live', { exact: true })).toBeVisible();
+    for (const page of [host, peer, stale, guest]) {
+      await expect(page.getByText('Voting open', { exact: true })).toHaveAttribute('data-live', 'true');
+    }
 
     await host.getByRole('button', { name: 'Vote for Orchid' }).click();
     await expect(peer.getByRole('button', { name: 'Vote for Orchid' })).toBeDisabled();

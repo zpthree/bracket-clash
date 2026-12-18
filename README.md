@@ -7,7 +7,8 @@ Turn any group debate into a live single-elimination tournament. Add 2–64 cont
 - **2–64 contenders** — type them in or paste a list; first-round byes are handled automatically.
 - **No accounts needed** — guests join with a six-character code, pick a display name, and shuffle an avatar.
 - **Live matchup voting** — updates stream in real time over Server-Sent Events, and vote counts stay hidden until the round closes.
-- **Host controls** — set an optional matchup timer, auto-close rounds when everyone has voted, and break ties.
+- **Host controls** — set a matchup timer or close voting when everyone has voted.
+- **Tiebreakers** — the host picks the winner by default. Choose **Random selection** to have the app break ties automatically, including 0–0 draws.
 - **Interactive demo** — try a simulated tournament in the browser at `/demo` without creating a room.
 
 ## Self-Hosting (Docker Compose)

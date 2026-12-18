@@ -6,13 +6,16 @@
   import AppHeader from '$lib/components/AppHeader.svelte';
   import AvatarPicker from '$lib/components/AvatarPicker.svelte';
   import Icon from '$lib/components/Icon.svelte';
+  import TieBreakerSetting from '$lib/components/TieBreakerSetting.svelte';
   import {
     bracketSizeFor,
+    DEFAULT_TIE_BREAKER,
     DEFAULT_TIME_LIMIT_SECONDS,
     MAX_ENTRANTS,
     MAX_TIME_LIMIT_SECONDS,
     MIN_ENTRANTS,
-    MIN_TIME_LIMIT_SECONDS
+    MIN_TIME_LIMIT_SECONDS,
+    type TieBreaker
   } from '$lib/domain';
 
   let ready = $state(false);
@@ -23,6 +26,7 @@
   let timerMode = $state<'none' | 'preset' | 'custom'>('preset');
   let timeLimitSeconds = $state<number>(DEFAULT_TIME_LIMIT_SECONDS);
   let endRoundWhenAllVoted = $state(false);
+  let tieBreaker = $state<TieBreaker>(DEFAULT_TIE_BREAKER);
   let showPaste = $state(false);
   let pasteText = $state('');
   let busy = $state(false);
@@ -83,6 +87,7 @@
         entrants,
         timeLimitSeconds: timerMode === 'none' ? null : Number(timeLimitSeconds),
         endRoundWhenAllVoted,
+        tieBreaker,
         hostName: hostName.trim() || 'Host',
         hostAvatar
       });
@@ -281,6 +286,7 @@
             <span>End round when everyone has voted</span>
             <span class="mc-switch" aria-hidden="true"><i></i></span>
           </button>
+          <TieBreakerSetting bind:value={tieBreaker} disabled={!ready || busy} />
         </div>
 
         {#if createError}<p class="mc-error" role="alert">{createError}</p>{/if}

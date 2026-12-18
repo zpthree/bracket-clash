@@ -17,8 +17,10 @@
   import BracketView from '$lib/components/BracketView.svelte';
   import Icon from '$lib/components/Icon.svelte';
   import Select from '$lib/components/Select.svelte';
+  import TieBreakerSetting from '$lib/components/TieBreakerSetting.svelte';
   import TrophyArt from '$lib/components/TrophyArt.svelte';
   import {
+    DEFAULT_TIE_BREAKER,
     DEFAULT_TIME_LIMIT_SECONDS,
     MAX_TIME_LIMIT_SECONDS,
     MIN_TIME_LIMIT_SECONDS,
@@ -26,7 +28,8 @@
     roundLabel,
     type PublicParticipant,
     type PublicTournament,
-    type Slot
+    type Slot,
+    type TieBreaker
   } from '$lib/domain';
   import { playCue } from '$lib/sound';
   import type { DemoRoom } from '$lib/demo';
@@ -66,6 +69,7 @@
   let draftTimerMode = $state<'none' | 'preset' | 'custom'>('preset');
   let draftSeconds = $state<number>(DEFAULT_TIME_LIMIT_SECONDS);
   let draftEndWhenAllVoted = $state(false);
+  let draftTieBreaker = $state<TieBreaker>(DEFAULT_TIE_BREAKER);
   let settingsError = $state('');
 
   // Large-room lineup search & pagination state
@@ -232,6 +236,7 @@
       draftSeconds = tournament.timeLimitSeconds;
     }
     draftEndWhenAllVoted = Boolean(tournament.endRoundWhenAllVoted);
+    draftTieBreaker = tournament.tieBreaker;
     overlay = 'settings';
   }
 
@@ -316,7 +321,8 @@
       const snapshot = await tournamentRequest(`${endpoint(tournament.code)}/host`, {
         action: 'settings',
         timeLimitSeconds,
-        endRoundWhenAllVoted: draftEndWhenAllVoted
+        endRoundWhenAllVoted: draftEndWhenAllVoted,
+        tieBreaker: draftTieBreaker
       });
       accept(snapshot);
       overlay = 'none';
@@ -600,6 +606,10 @@
               <span>End round when everyone has voted</span>
               <span class="mc-switch" aria-hidden="true"><i></i></span>
             </button>
+            <TieBreakerSetting bind:value={draftTieBreaker} disabled={!ready || busy} />
+            {#if match?.status === 'closed' && match.counts && match.counts[0] === match.counts[1] && draftTieBreaker === 'random'}
+              <p class="mc-status-note">Saving will break the current tie at random.</p>
+            {/if}
           </div>
 
           {#if settingsError}<p class="mc-error" role="alert">{settingsError}</p>{/if}
@@ -753,6 +763,10 @@
             <span>{tournament.timeLimitSeconds ? `${tournament.timeLimitSeconds}s timer` : 'No timer'}</span>
             <span>·</span>
             <span>{earlyFinishSummary()}</span>
+            {#if !demo}
+              <span>·</span>
+              <span>{tournament.tieBreaker === 'random' ? 'Random tiebreaker' : 'Host breaks ties'}</span>
+            {/if}
           </div>
 
           {#if problem}<p class="mc-error" role="alert">{problem}</p>{/if}
@@ -837,7 +851,7 @@
           >
             <div class="mc-timer-fill" style:width={remainingPercent + '%'}></div>
             <span class="mc-timer-label">
-              {remainingSeconds > 0 ? `${formatTimer(remainingSeconds)} remaining` : 'Revealing winner…'}
+              {remainingSeconds > 0 ? `${formatTimer(remainingSeconds)} remaining` : 'Closing voting…'}
             </span>
           </div>
         {/if}
@@ -871,6 +885,9 @@
                   </span>
 
                   <h1 id="vote-heading" class="mc-winner-headline">{entrant} wins!</h1>
+                  {#if match.tieBreaker}
+                    <strong>{match.tieBreaker === 'random' ? 'Tie broken at random' : 'Tie broken by the host'}</strong>
+                  {/if}
 
                   <div class="mc-reveal-summary">
                     <div class="mc-reveal-row mc-reveal-row-win">
@@ -988,6 +1005,8 @@
             <p class="mc-status-note" style="text-align: center; color: var(--ink);">
               You voted in this matchup.
             </p>
+          {:else if !data.host && revealedCounts && revealedCounts[0] === revealedCounts[1]}
+            <p class="mc-status-note" role="status">Waiting for the host to break the tie.</p>
           {/if}
         {/if}
 

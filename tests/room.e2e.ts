@@ -16,17 +16,20 @@ test('host opens room, guest signs in with shuffled avatar, configures settings,
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
     await host.goto('/');
-    await expect(host.getByRole('heading', { name: 'Settle it in the bracket.' })).toBeVisible();
+    await expect(host.getByRole('heading', { name: 'Settle it in the bracket' })).toBeVisible();
     await host.getByRole('link', { name: 'Create a tournament' }).click();
     await expect(host).toHaveURL('/create');
     await host.getByLabel('Tournament name').fill('Browser fixture');
     await host.getByLabel('Your display name').fill('Zach');
     await host.getByLabel('Seed 01').fill('Orchid');
     await host.getByLabel('Seed 02').fill('Marigold');
+    await expect(host.getByRole('radio', { name: 'Host breaks the tie' })).toBeChecked();
+    await host.getByRole('radio', { name: 'Random selection' }).check();
     const created = host.waitForResponse((response) => response.url().endsWith(endpoint) && response.status() === 201);
     await host.getByRole('button', { name: 'Create room', exact: true }).click();
     const result = await (await created).json();
     fixtures.push(result.code);
+    expect(result.tieBreaker).toBe('random');
     const api = `${endpoint}/${result.code}`;
     const room = `/t/${result.code}`;
     await expect(host).toHaveURL(room);
@@ -58,6 +61,7 @@ test('host opens room, guest signs in with shuffled avatar, configures settings,
     await guest.getByRole('button', { name: 'Sign in & join' }).click();
 
     await expect(guest.getByText('Waiting for Zach to start…')).toBeVisible();
+    await expect(guest.getByText('Random tiebreaker')).toBeVisible();
     await expect(host.getByTestId('lineup-list')).toContainText('Mia');
     await expect(host.getByTestId('participant-count')).toHaveText('02');
     await expect(guest.getByText('Live', { exact: true })).toBeVisible();
@@ -67,11 +71,14 @@ test('host opens room, guest signs in with shuffled avatar, configures settings,
     // Host configures tournament settings: turn on early-end when everyone has voted
     await host.getByRole('button', { name: 'Tournament settings' }).click();
     await expect(host.getByRole('heading', { name: 'Tournament settings' })).toBeVisible();
+    await expect(host.getByRole('radio', { name: 'Random selection' })).toBeChecked();
+    await host.getByRole('radio', { name: 'Host breaks the tie' }).check();
     const earlyEndSwitch = host.getByRole('switch', { name: 'End round when everyone has voted' });
     await expect(earlyEndSwitch).toHaveAttribute('aria-checked', 'false');
     await earlyEndSwitch.click();
     await expect(earlyEndSwitch).toHaveAttribute('aria-checked', 'true');
     await host.getByRole('button', { name: 'Save settings' }).click();
+    await expect(guest.getByText('Host breaks ties')).toBeVisible();
 
     // Host starts the tournament; both host and guest transition live without navigation!
     let guestNavigations = 0;
@@ -119,6 +126,7 @@ test('host opens room, guest signs in with shuffled avatar, configures settings,
     await expect(guest.getByTestId('count-0')).toHaveText('1 vote');
     await expect(guest.getByTestId('count-1')).toHaveText('1 vote');
     await expect(host.getByText('The vote is tied.', { exact: false })).toBeVisible();
+    await expect(guest.getByText('Waiting for the host to break the tie.')).toBeVisible();
 
     const closed = await guestContext.request.post(`${api}/vote`, {
       headers: { origin }, data: { match: 0, slot: 1 }
@@ -137,6 +145,7 @@ test('host opens room, guest signs in with shuffled avatar, configures settings,
     await host.getByRole('button', { name: 'Advance Marigold' }).click();
     await expect(guest.getByRole('heading', { name: 'Marigold wins!' })).toBeVisible();
     await expect(guest.getByTestId('winner-stamp')).toHaveText('Winner');
+    await expect(guest.getByText('Tie broken by the host')).toBeVisible();
     await expect(guest.getByTestId('reveal-timer')).toBeVisible();
     await expect(guest.getByRole('heading', { name: 'Champion' })).toBeVisible({ timeout: 9000 });
     expect(guestNavigations).toBe(0);
@@ -146,10 +155,10 @@ test('host opens room, guest signs in with shuffled avatar, configures settings,
     const publicResult = await publicResponse.json();
     expect(Object.keys(publicResult).sort()).toEqual([
       'active', 'champion', 'code', 'endRoundWhenAllVoted', 'matches',
-      'name', 'participantCount', 'participants', 'phase', 'timeLimitSeconds', 'version'
+      'name', 'participantCount', 'participants', 'phase', 'tieBreaker', 'timeLimitSeconds', 'version'
     ]);
     expect(Object.keys(publicResult.matches[0]).sort()).toEqual([
-      'counts', 'endsAt', 'entrants', 'id', 'round', 'status', 'voteCount', 'votedAvatars', 'winner'
+      'counts', 'endsAt', 'entrants', 'id', 'round', 'status', 'tieBreaker', 'voteCount', 'votedAvatars', 'winner'
     ]);
     expect(publicResult.champion).toBe('Marigold');
     expect(await publicResponse.text()).not.toContain(hostCookie.value);
@@ -194,11 +203,12 @@ test('dynamic contender creation auto-sizes with byes, early auto-advance on all
     await page.getByRole('button', { name: 'Custom', exact: true }).click();
     await page.getByLabel('Matchup time limit in seconds').fill('5');
     await page.getByRole('button', { name: 'Add contender' }).click();
-    await expect(page.getByText('4-spot bracket')).toBeVisible();
+    await expect(page.getByText('3 contenders')).toBeVisible();
     await expect(page.getByText('1 first-round bye')).toBeVisible();
     await page.getByLabel('Seed 01', { exact: true }).fill('Alpha');
     await page.getByLabel('Seed 02', { exact: true }).fill('Beta');
     await page.getByLabel('Seed 03', { exact: true }).fill('Gamma');
+    await page.getByRole('radio', { name: 'Random selection' }).check();
     const created = page.waitForResponse((response) => response.url().endsWith(endpoint) && response.status() === 201);
     await page.getByRole('button', { name: 'Create room', exact: true }).click();
     code = (await (await created).json()).code;
@@ -224,6 +234,16 @@ test('dynamic contender creation auto-sizes with byes, early auto-advance on all
     await expect(page.getByTestId('count-1')).toHaveText('1 vote');
     await expect(page.getByRole('button', { name: 'Vote for Alpha' })).toBeVisible({ timeout: 9000 });
     await expect(page.getByRole('button', { name: 'Vote for Gamma' })).toBeVisible();
+    // A 0–0 tie goes straight to the same persisted random result for the whole room.
+    await page.getByRole('button', { name: 'Close voting' }).click();
+    await expect(page.getByText('Tie broken at random')).toBeVisible();
+    const result = await (await page.request.get(`${endpoint}/${code}`)).json();
+    const final = result.matches[2];
+    expect(final.tieBreaker).toBe('random');
+    const winner = final.entrants[final.winner];
+    await expect(page.getByRole('heading', { name: `${winner} wins!` })).toBeVisible();
+    await page.getByRole('button', { name: 'Crown champion now' }).click();
+    await expect(page.getByTestId('champion-card').locator('strong')).toHaveText(winner);
   } finally {
     if (code) await collection.deleteOne({ _id: code });
     await mongo.close();

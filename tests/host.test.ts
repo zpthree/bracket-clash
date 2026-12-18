@@ -229,11 +229,79 @@ test('expired timed matchups reveal winner for 5s, then auto-advance and open th
   assert.deepEqual(tournament.matches[2].entrants, ['Alpha', 'Gamma']);
   assert.equal(tournament.matches[2].endsAt, start + 35_000);
 
-  // Tie (0-0) at expiration reveals top seed (Alpha) for 5s, then crowns champion
+  // A 0–0 tie on the clock waits for the host, just like a manual close.
   assert.equal(settleExpiredMatch(tournament, start + 35_000), true);
-  assert.equal(tournament.matches[2].status, 'revealing');
-  assert.equal(tournament.matches[2].winner, 0);
-  assert.equal(settleExpiredMatch(tournament, start + 40_000), true);
-  assert.equal(tournament.champion, 'Alpha');
+  assert.equal(tournament.matches[2].status, 'closed');
+  assert.equal(tournament.matches[2].winner, null);
+  assert.equal(tournament.matches[2].endsAt, null);
+  assert.equal(settleExpiredMatch(tournament, start + 40_000), false);
+  hostAction(tournament, 'host', { action: 'advance', match: 2, winner: 1 }, start + 40_000);
+  assert.equal(settleExpiredMatch(tournament, start + 45_000), true);
+  assert.equal(tournament.champion, 'Gamma');
   assert.equal(tournament.active, null);
+});
+
+test('tiebreaker settings validate, preserve other rules and default older rooms to host', () => {
+  const room = createTournament('RULE01', 'Test', ['A', 'B'], hashToken('host'), { timeLimitSeconds: 15 });
+  assert.equal(room.tieBreaker, 'host');
+  delete room.tieBreaker;
+  assert.equal(publicTournament(room).tieBreaker, 'host');
+  assert.throws(() => createTournament('RULE02', 'Test', ['A', 'B'], '', { tieBreaker: 'seed' }), { status: 400 });
+  assert.throws(() => hostAction(room, 'guest', { action: 'settings', tieBreaker: 'random' }), { status: 403 });
+  assert.throws(() => hostAction(room, 'host', { action: 'settings', tieBreaker: null }), { status: 400 });
+  hostAction(room, 'host', { action: 'settings', tieBreaker: 'random' });
+  assert.equal(room.timeLimitSeconds, 15);
+  hostAction(room, 'host', { action: 'settings', endRoundWhenAllVoted: true });
+  assert.equal(publicTournament(room).tieBreaker, 'random');
+});
+
+for (const source of ['timer', 'all voted', 'manual'] as const) {
+  test(`random selection resolves a tie once on ${source} closure`, (t) => {
+    const now = 1_700_000_000_000;
+    const room = createTournament('DRAW01', 'Draw', ['A', 'B'], hashToken('host'), {
+      timeLimitSeconds: 5, endRoundWhenAllVoted: source === 'all voted', tieBreaker: 'random'
+    });
+    joinParticipant(room, 'p1', 'One', { shape: 0, color: 1 });
+    joinParticipant(room, 'p2', 'Two', { shape: 1, color: 2 });
+    hostAction(room, 'host', { action: 'start' }, now);
+    vote(room, 0, 'p1', 0, now);
+    vote(room, 0, 'p2', 1, now);
+    assert.equal(publicTournament(room).matches[0].counts, null);
+
+    const byte = source === 'manual' ? 127 : 128;
+    const draw = t.mock.method(crypto, 'getRandomValues', () => new Uint8Array([byte]));
+    const closeAt = source === 'timer' ? now + 5000 : now;
+    if (source === 'manual') hostAction(room, 'host', { action: 'close', match: 0 }, closeAt);
+    if (source === 'timer') assert.equal(settleExpiredMatch(room, closeAt), true);
+    if (source === 'all voted') assert.equal(settleAllVotedMatch(room, closeAt), true);
+
+    const match = publicTournament(room).matches[0];
+    assert.deepEqual(match.counts, [1, 1]);
+    assert.equal(match.status, 'revealing');
+    assert.equal(match.tieBreaker, 'random');
+    assert.equal(match.winner, source === 'manual' ? 0 : 1);
+    assert.throws(() => hostAction(room, 'host', { action: 'advance', match: 0, winner: 0 }), { status: 409 });
+    hostAction(room, 'host', { action: 'settings', tieBreaker: 'host' }, closeAt);
+    assert.equal(publicTournament(room).matches[0].tieBreaker, 'random');
+    assert.equal(settleAllVotedMatch(room, closeAt), false);
+    assert.equal(settleExpiredMatch(room, closeAt + REVEAL_DURATION_SECONDS * 1000), true);
+    assert.equal(room.champion, match.entrants[match.winner!]);
+    assert.equal(draw.mock.callCount(), 1);
+  });
+}
+
+test('switching a pending tie to random resolves it, but a clear winner still needs manual confirmation', () => {
+  const room = createTournament('DRAW02', 'Draw', ['A', 'B', 'C', 'D'], hashToken('host'));
+  hostAction(room, 'host', { action: 'start' });
+  hostAction(room, 'host', { action: 'close', match: 0 });
+  hostAction(room, 'host', { action: 'settings', tieBreaker: 'random' });
+  assert.equal(room.matches[0].status, 'revealing');
+  assert.equal(room.matches[0].tieBreaker, 'random');
+  hostAction(room, 'host', { action: 'next', match: 0 });
+  vote(room, 1, 'a', 1);
+  hostAction(room, 'host', { action: 'close', match: 1 });
+  assert.equal(room.matches[1].status, 'closed');
+  hostAction(room, 'host', { action: 'advance', match: 1 });
+  assert.equal(room.matches[1].winner, 1);
+  assert.equal(publicTournament(room).matches[1].tieBreaker, null);
 });
