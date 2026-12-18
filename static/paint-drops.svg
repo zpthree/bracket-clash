@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="260" viewBox="0 0 320 260" fill="white" opacity="0.95">
+  <defs>
+    <path id="drop" d="M-4-2Q-3-5 0-4C3-4 3-2 5-2Q6 0 4 1C3 2 4 5 1 5Q-2 6-3 3Q-6 2-4-2Z"/>
+    <path id="flick" d="M-3 1C-3-2 0-2 2-3L9-6Q4-2 3 1C2 5-3 4-3 1Z"/>
+    <g id="splash">
+      <path d="M-7-2Q-11-7-5-5C-1-4-4-9 0-8S2-4 6-6L13-10C5-3 5-2 9 0Q10 2 6 2C3 3 8 8 4 7Q1 5-1 8C-4 10-4 5-6 5Q-11 6-7 2Z"/>
+      <use href="#flick" transform="translate(17 -13) scale(.48)"/>
+      <use href="#drop" transform="translate(-14 8) scale(.36)"/>
+      <use href="#drop" transform="translate(7 14) scale(.24)"/>
+    </g>
+    <g id="mist">
+      <use href="#drop" transform="translate(2 3) scale(.32)"/>
+      <use href="#drop" transform="translate(-7 14) scale(.18)"/>
+      <use href="#flick" transform="translate(17 -8) scale(.4)"/>
+      <use href="#drop" transform="translate(25 -2) scale(.2)"/>
+      <use href="#drop" transform="translate(-24 -4) scale(.25)"/>
+      <use href="#drop" transform="translate(9 26) scale(.47)"/>
+      <use href="#flick" transform="translate(-18 32) scale(.22)"/>
+      <use href="#drop" transform="translate(36 15) scale(.3)"/>
+    </g>
+  </defs>
+  <use href="#splash" transform="translate(58 47) rotate(14) scale(.92)"/>
+  <use href="#splash" transform="translate(244 183) rotate(-26) scale(.64)"/>
+  <use href="#splash" transform="translate(109 208) rotate(87) scale(.46)"/>
+  <use href="#drop" transform="translate(13 157) scale(.78)"/>
+  <use href="#drop" transform="translate(96 102) rotate(32) scale(.68)"/>
+  <use href="#drop" transform="translate(190 78) scale(1.12 .95)"/>
+  <use href="#drop" transform="translate(278 26) rotate(-50) scale(.72)"/>
+  <use href="#drop" transform="translate(306 227) scale(.53)"/>
+  <use href="#flick" transform="translate(143 18) rotate(7) scale(.7)"/>
+  <use href="#flick" transform="translate(68 174) rotate(-9)"/>
+  <use href="#flick" transform="translate(302 85) rotate(24) scale(.63)"/>
+  <use href="#flick" transform="translate(159 149) rotate(-14) scale(1.3 .8)"/>
+  <use href="#flick" transform="translate(173 250) scale(.55)"/>
+  <use href="#mist" transform="translate(35 24) scale(.85)"/>
+  <use href="#mist" transform="translate(99 42) rotate(-32)"/>
+  <use href="#mist" transform="translate(160 53) rotate(120) scale(.78)"/>
+  <use href="#mist" transform="translate(218 26) scale(1.25)"/>
+  <use href="#mist" transform="translate(273 64) rotate(39)"/>
+  <use href="#mist" transform="translate(39 98) rotate(75) scale(1.1)"/>
+  <use href="#mist" transform="translate(119 113) scale(-1.2 1.2)"/>
+  <use href="#mist" transform="translate(201 113) rotate(-16)"/>
+  <use href="#mist" transform="translate(264 133) rotate(-77) scale(1.3)"/>
+  <use href="#mist" transform="translate(49 169) rotate(13)"/>
+  <use href="#mist" transform="translate(115 182) rotate(-59) scale(.8)"/>
+  <use href="#mist" transform="translate(182 185) rotate(147) scale(1.12)"/>
+  <use href="#mist" transform="translate(284 180) scale(.8)"/>
+  <use href="#mist" transform="translate(36 227) rotate(-22)"/>
+  <use href="#mist" transform="translate(116 228) rotate(180) scale(1.35)"/>
+  <use href="#mist" transform="translate(210 230) rotate(-31) scale(.92)"/>
+  <use href="#mist" transform="translate(262 225) scale(.7)"/>
+</svg>

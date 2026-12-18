@@ -9,12 +9,16 @@
     me = null,
     isHost = false,
     onEditProfile,
+    navHref = '',
+    navLabel = '',
     ctaHref = '/create',
     ctaLabel = 'Host a room'
   }: {
     me?: PublicParticipant | null;
     isHost?: boolean;
     onEditProfile?: () => void;
+    navHref?: string;
+    navLabel?: string;
     ctaHref?: string;
     ctaLabel?: string;
   } = $props();
@@ -33,11 +37,13 @@
 
 <header class="mc-header">
   <a class="mc-brand" href="/">
-    <span class="mc-brand-mark"><Icon name="trophy" size={30} /></span>
-    <span>BRACKET CLASH</span>
+    <span class="mc-wordmark">BRACKET <Icon name="cross" /> CLASH</span>
   </a>
 
   <div class="mc-header-right">
+    {#if navHref && navLabel}
+      <a class="mc-header-nav" href={navHref}>{navLabel}</a>
+    {/if}
     <button
       type="button"
       class="mc-sound-btn"

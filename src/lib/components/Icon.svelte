@@ -4,6 +4,7 @@
     | 'mute'
     | 'copy'
     | 'arrow'
+    | 'cross'
     | 'close'
     | 'gear'
     | 'tick'
@@ -15,7 +16,8 @@
     | 'plus'
     | 'search'
     | 'palette'
-    | 'shapes';
+    | 'shapes'
+    | 'play';
 
   let { name, size = 20, class: className = '' }: { name: IconName; size?: number; class?: string } = $props();
 </script>
@@ -38,6 +40,8 @@
       <path d="M5 16H3V3h12v2" />
     {:else if name === 'arrow'}
       <path d="M3 12h17m-7-7 7 7-7 7" />
+    {:else if name === 'cross'}
+      <path fill="var(--amber)" stroke="none" d="M2 6 7 3l5 6 7-8-1 4 4-1-7 9 7 6-5 2-5-6-8 8 1-4-4 1 8-8Z" />
     {:else if name === 'close'}
       <path d="M5 5l14 14M19 5 5 19" />
     {:else if name === 'gear'}
@@ -74,6 +78,9 @@
       <path d="M12 3l4.5 7.5h-9z" />
       <rect x="4" y="13.5" width="6.5" height="6.5" />
       <circle cx="16.5" cy="16.75" r="3.25" />
+    {:else if name === 'play'}
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.5 7.5 17 12l-7.5 4.5Z" fill="currentColor" stroke="none" />
     {/if}
   </g>
 </svg>

@@ -1,9 +1,67 @@
 <script lang="ts">
+  import { tick, type Snippet } from 'svelte';
   import { isByeMatch, type PublicTournament } from '$lib/domain';
 
   type PublicMatch = PublicTournament['matches'][number];
 
-  let { tournament, layout = 'auto' }: { tournament: PublicTournament; layout?: 'auto' | 'linear' } = $props();
+  let { tournament, layout = 'auto', status }: {
+    tournament: PublicTournament;
+    layout?: 'auto' | 'linear';
+    status: Snippet;
+  } = $props();
+
+  let viewport: HTMLDivElement;
+  let canvas: HTMLDivElement;
+  let zoom = $state(100);
+  const minZoom = 5;
+  const maxZoom = 200;
+
+  let pan = $state<{ id: number; x: number; y: number } | null>(null);
+  let canPan = $state(false);
+
+  $effect(() => {
+    const observer = new ResizeObserver(() => {
+      canPan = viewport.scrollWidth > viewport.clientWidth || viewport.scrollHeight > viewport.clientHeight;
+    });
+    observer.observe(viewport);
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  });
+
+  function startPan(event: PointerEvent) {
+    // Touchscreens use the browser's native two-axis scrolling and momentum.
+    if (!canPan || event.pointerType === 'touch' || event.button !== 0 || !event.isPrimary) return;
+    viewport.setPointerCapture(event.pointerId);
+    pan = { id: event.pointerId, x: event.clientX + viewport.scrollLeft, y: event.clientY + viewport.scrollTop };
+  }
+
+  function movePan(event: PointerEvent) {
+    if (pan?.id !== event.pointerId) return;
+    viewport.scrollLeft = pan.x - event.clientX;
+    viewport.scrollTop = pan.y - event.clientY;
+  }
+
+  async function setZoom(percent: number) {
+    // Preserve the point in the middle of the viewport as the tree scales.
+    const x = (viewport.scrollLeft + viewport.clientWidth / 2 - canvas.offsetLeft) / zoom;
+    const y = (viewport.scrollTop + viewport.clientHeight / 2 - canvas.offsetTop) / zoom;
+    zoom = Math.max(minZoom, Math.min(maxZoom, percent));
+    await tick();
+    viewport.scrollLeft = canvas.offsetLeft + x * zoom - viewport.clientWidth / 2;
+    viewport.scrollTop = canvas.offsetTop + y * zoom - viewport.clientHeight / 2;
+  }
+
+  async function fitBracket() {
+    const availableHeight = parseFloat(getComputedStyle(viewport).maxHeight);
+    const bounds = canvas.getBoundingClientRect();
+    const scale = Math.min((viewport.clientWidth - 16) / bounds.width, (availableHeight - 24) / bounds.height);
+    await setZoom(Math.min(100, Math.floor(zoom * scale)));
+
+    // Borders can round up to whole pixels across many rows at small scales.
+    while (zoom > minZoom && (viewport.scrollHeight > viewport.clientHeight || viewport.scrollWidth > viewport.clientWidth)) {
+      await setZoom(zoom - 1);
+    }
+  }
 
   let rounds = $derived([...new Set(tournament.matches.map(({ round }) => round))]);
   let totalRounds = $derived(rounds.length);
@@ -48,7 +106,7 @@
         {#if bye}
           Bye
         {:else if current}
-          {item.status === 'revealing' ? 'Winner' : item.status === 'closed' ? 'Closed' : 'Live'}
+          {item.status === 'revealing' ? 'Winner' : item.status === 'closed' ? 'Closed' : 'Open'}
         {:else if item.status === 'complete'}
           Done
         {:else}
@@ -80,7 +138,35 @@
   </article>
 {/snippet}
 
-<div class="bracket-scroll" role="region" aria-label="Tournament bracket">
+<div class="bracket-toolbar">
+  {@render status()}
+  <div class="bracket-zoom" role="group" aria-label="Bracket zoom">
+    <button type="button" aria-label="Zoom out" disabled={zoom <= minZoom} onclick={() => setZoom(zoom - 10)}>−</button>
+    <button type="button" aria-label="Reset zoom" title="Reset zoom" onclick={() => setZoom(100)}>{zoom}%</button>
+    <button type="button" aria-label="Zoom in" disabled={zoom >= maxZoom} onclick={() => setZoom(zoom + 10)}>+</button>
+    <button type="button" aria-label="Fit bracket" onclick={fitBracket}>Fit</button>
+  </div>
+</div>
+
+<div
+  class="bracket-scroll"
+  class:pannable={canPan}
+  class:panning={pan !== null}
+  role="region"
+  aria-label="Tournament bracket"
+  bind:this={viewport}
+  onpointerdown={startPan}
+  onpointermove={movePan}
+  onlostpointercapture={() => { pan = null; }}
+>
+  <div class="bracket-canvas" bind:this={canvas}>
+    <div style:zoom={zoom / 100}>
+      {@render tree()}
+    </div>
+  </div>
+</div>
+
+{#snippet tree()}
   {#if symmetric}
     <div
       class="bracket-tree bracket-symmetric"
@@ -191,4 +277,4 @@
       </div>
     </div>
   {/if}
-</div>
+{/snippet}

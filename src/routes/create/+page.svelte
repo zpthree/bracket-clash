@@ -200,20 +200,9 @@
           </div>
         </div>
 
-        <div class="mc-entrant-header">
-          <span class="mc-label">Contenders ({entrants.length} of {MAX_ENTRANTS})</span>
-          <span class="mc-kicker">{bracketSize}-spot · {rounds} {rounds === 1 ? 'round' : 'rounds'}</span>
-        </div>
-
-        <div class="mc-summary-bar" role="status">
-          <strong>{bracketSize}-spot bracket</strong>
-          <span>{rounds} {rounds === 1 ? 'round' : 'rounds'}</span>
-          <span>{byes === 0 ? 'No byes' : `${byes} first-round ${byes === 1 ? 'bye' : 'byes'}`}</span>
-        </div>
-
         {#if showPaste}
           <div style="margin-bottom: 16px;">
-            <label class="mc-label" for="paste-entrants">Paste contenders (one per line, up to {MAX_ENTRANTS})</label>
+            <label class="mc-label" for="paste-entrants">Paste contenders (one per line)</label>
             <textarea
               id="paste-entrants"
               class="mc-textarea"
@@ -267,7 +256,17 @@
           </div>
         {/if}
 
+        {#snippet separator()}
+          <Icon name="cross" class="mc-summary-cross" size={16} />
+        {/snippet}
+
         <div class="mc-setting-heading">Tournament settings</div>
+        <div class="mc-summary-bar" role="status">
+          <span>{entrants.length} contenders</span>
+          <span>{@render separator()}{rounds} {rounds === 1 ? 'round' : 'rounds'}</span>
+          <span>{@render separator()}{byes === 0 ? 'No byes' : `${byes} first-round ${byes === 1 ? 'bye' : 'byes'}`}</span>
+        </div>
+
         <div class="mc-switch-list">
           <button
             type="button"
