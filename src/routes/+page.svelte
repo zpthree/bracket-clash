@@ -263,7 +263,7 @@
     <defs>
       <symbol id="home-tile" viewBox="0 0 118 118">
         <rect x="8" y="8" width="108" height="108" fill="#121212" />
-        <rect x="2.5" y="2.5" width="103" height="103" stroke="#121212" stroke-width="5" fill="#f5f3ea" />
+        <rect x="2.5" y="2.5" width="103" height="103" stroke="#121212" stroke-width="5" fill="#fafafa" />
       </symbol>
       <symbol id="home-shine" viewBox="0 0 50 64">
         <path

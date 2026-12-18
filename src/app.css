@@ -29,8 +29,7 @@
 
 :root {
   scrollbar-gutter: stable;
-  --page-background: #fafafa;
-  --paper: #f5f3ea;
+  --paper: #fafafa;
   --paper-deep: #eae5d5;
   --white: #ffffff;
   --ink: #121212;
@@ -54,7 +53,7 @@ html, body {
   margin: 0;
   padding: 0;
   min-height: 100%;
-  background: var(--page-background);
+  background: var(--paper);
   color: var(--ink);
   font-family: var(--font-body);
   font-weight: 500;
@@ -137,7 +136,7 @@ h1, h2, h3, h4, p {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--page-background);
+  background: var(--paper);
 }
 
 .mc-header {
@@ -2089,7 +2088,7 @@ a.mc-user-cta:hover {
   flex-direction: column;
   font: 500 var(--home-size)/1.48 var(--font-body);
   color: var(--ink);
-  background: var(--page-background);
+  background: var(--paper);
   overflow-x: clip;
 }
 
