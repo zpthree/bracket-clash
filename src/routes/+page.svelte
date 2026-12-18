@@ -128,12 +128,12 @@
           <div class="mc-home-step-art">
             <span>01</span>
             <svg viewBox="0 0 186 92" aria-hidden="true">
-              <g transform="rotate(-5 91 45)">
+              <g transform="translate(0 -2.5) rotate(-5 91 45)">
                 <g fill="none" stroke="#121212" stroke-width="4">
                   <path d="M76 22h20v50H76m20-25h20" />
                 </g>
                 <g stroke="#121212" stroke-width="3">
-                  <path d="M12 7h68v30H12zM12 56h68v30H12zM112 31h68v30h-68Z" />
+                  <path fill="#121212" d="M12 7h68v30H12zM12 56h68v30H12zM112 31h68v30h-68Z" />
                   <path fill="var(--amber)" d="M9 4h68v30H9z" />
                   <path fill="white" d="M9 53h68v30H9z" />
                   <path fill="var(--blue)" d="M109 28h68v30h-68z" />
@@ -157,8 +157,8 @@
           <div class="mc-home-step-art">
             <span>02</span>
             <svg viewBox="0 0 186 92" aria-hidden="true">
-              <g transform="rotate(7 92 46)">
-                <path fill="#121212" d="M17 21h157v62H17z" />
+              <g transform="translate(0 -3) rotate(7 92 46)">
+                <path fill="#121212" stroke="#121212" stroke-width="3.5" d="M16 20h157v62H16z" />
                 <path fill="white" stroke="#121212" stroke-width="3.5" d="M12 16h157v62H12z" />
                 <path stroke="#121212" stroke-width="2" stroke-dasharray="5 4" d="M120 16v62" />
                 <path
@@ -168,8 +168,8 @@
                 />
                 <text x="67" y="58" text-anchor="middle" font-size="28" letter-spacing="1" fill="#121212">K7MX4P</text>
               </g>
-              <use href="#home-av0" x="2" y="52" width="39" height="39" />
-              <use href="#home-av1" x="32" y="53" width="38" height="38" />
+              <use href="#home-av0" x="2" y="51" width="39" height="39" />
+              <use href="#home-av1" x="32" y="52" width="38" height="38" />
             </svg>
           </div>
           <h3>Share the room</h3>
@@ -184,7 +184,7 @@
             <span>03</span>
             <svg viewBox="0 0 186 92" aria-hidden="true">
               <g transform="rotate(-5 60 52)" stroke="#121212" stroke-width="3">
-                <path d="M12 22h99v61H12z" />
+                <path fill="#121212" d="M12 22h99v61H12z" />
                 <path fill="white" d="M8 18h99v61H8z" />
                 <path fill="var(--blue)" d="M18 29h78v14H18z" />
                 <path fill="var(--amber)" d="M18 53h41v14H18z" />

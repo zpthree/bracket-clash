@@ -2289,6 +2289,7 @@ a.mc-user-cta:hover {
   display: block;
   width: clamp(92px, 11cqw, 178px);
   height: auto;
+  overflow: visible;
 }
 
 .mc-home-step-art text {
