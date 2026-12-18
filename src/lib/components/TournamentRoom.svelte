@@ -445,6 +445,15 @@
 
 <svelte:head>
   <title>{tournament.name} | Bracket Clash</title>
+  <meta
+    name="description"
+    content="Turn any debate into a live tournament. Vote with friends, one matchup at a time, until one contender wins."
+  />
+  <meta property="og:title" content="{tournament.name} | Bracket Clash" />
+  <meta
+    property="og:description"
+    content="Turn any debate into a live tournament. Vote with friends, one matchup at a time, until one contender wins."
+  />
 </svelte:head>
 
 <div class="mc-app" class:mc-practice={demo !== undefined}>

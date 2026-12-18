@@ -98,6 +98,8 @@
 <svelte:head>
   <title>Create a tournament | Bracket Clash</title>
   <meta name="description" content="Set up your contenders, configure tournament settings, and open a live joinable room." />
+  <meta property="og:title" content="Create a tournament | Bracket Clash" />
+  <meta property="og:description" content="Set up your contenders, configure tournament settings, and open a live joinable room." />
 </svelte:head>
 
 <div class="mc-app">

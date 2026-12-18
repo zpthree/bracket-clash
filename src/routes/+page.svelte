@@ -48,10 +48,20 @@
 </script>
 
 <svelte:head>
-  <title>Bracket Clash | Live Matchday Tournaments</title>
+  <title>Bracket Clash | Easily settle any group debate</title>
   <meta
     name="description"
-    content="Turn any debate into a live tournament. Add 2–64 contenders, share the room code, and vote with friends one matchup at a time until one contender wins."
+    content="Turn any debate into a live tournament. Vote with friends, one matchup at a time, until one contender wins."
+  />
+  <meta property="og:title" content="Bracket Clash | Easily settle any group debate" />
+  <meta
+    property="og:description"
+    content="Turn any debate into a live tournament. Vote with friends, one matchup at a time, until one contender wins."
+  />
+  <meta name="twitter:title" content="Bracket Clash | Easily settle any group debate" />
+  <meta
+    name="twitter:description"
+    content="Turn any debate into a live tournament. Vote with friends, one matchup at a time, until one contender wins."
   />
 </svelte:head>
 

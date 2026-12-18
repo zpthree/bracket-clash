@@ -38,6 +38,8 @@
 <svelte:head>
   <title>Join a room | Bracket Clash</title>
   <meta name="description" content="Enter a six-character room code to sign in with an avatar and join a live Bracket Clash tournament." />
+  <meta property="og:title" content="Join a room | Bracket Clash" />
+  <meta property="og:description" content="Enter a six-character room code to sign in with an avatar and join a live Bracket Clash tournament." />
 </svelte:head>
 
 <div class="mc-app">

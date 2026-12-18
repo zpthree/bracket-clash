@@ -77,9 +77,16 @@
           <path stroke-width="22" d="M30 79C57 77 59 26 85 26C119 26 99 94 59 94S-1 26 33 26C59 26 61 77 88 79" />
           <path stroke="#ed8127" stroke-width="15.5" d="M30 79C57 77 59 26 85 26C119 26 99 94 59 94S-1 26 33 26C59 26 61 77 88 79" />
           <path stroke="var(--amber)" stroke-width="10" d="M30 77C57 75 59 24 85 24C119 24 99 92 59 92S-1 24 33 24C59 24 61 75 88 77" />
-          <path stroke-width="3.3" d="M26 66Q33 77 45 82M73 82Q87 76 93 65M46 49 57 66M62 34 73 51" />
+          <g stroke-linecap="butt">
+            <path stroke-width="22" d="M43.2 29.1C55.8 37.3 61.7 59.8 73.3 71.6" />
+            <path stroke="#ed8127" stroke-width="15.5" d="M40.1 27.4C55.7 34.1 61.5 61.9 75.6 73.7" />
+            <path stroke="var(--amber)" stroke-width="10" d="M40.1 25.4C55.7 32.1 61.5 59.9 75.6 71.7" />
+            <path stroke-width="22" d="M101.2 54.9C97.0 73.4 81.0 94.0 59.0 94.0C37.0 94.0 21.0 73.4 16.8 54.9" />
+            <path stroke="#ed8127" stroke-width="15.5" d="M102.1 49.9C99.8 69.5 83.0 94.0 59.0 94.0C35.0 94.0 18.2 69.5 15.9 49.9" />
+            <path stroke="var(--amber)" stroke-width="10" d="M102.1 47.9C99.8 67.5 83.0 92.0 59.0 92.0C35.0 92.0 18.2 67.5 15.9 47.9" />
+          </g>
           <path stroke="#fff8df" stroke-width="3.3" d="M13 43Q13 24 28 22M74 25Q82 18 93 25M40 86Q49 92 61 90" />
-          <path stroke="none" fill="#fff8df" d="M17 51l5 2-2 5-5-2ZM39 69l4-4 3 3-4 4ZM33 29l5-2 1 4-5 1ZM46 37l5 1-1 5-5-2ZM58 49l5-1 1 4-4 2ZM65 61l4-2 2 5-4 1ZM68 93l4-4 3 4-4 3ZM79 75l4-4 3 4-4 3ZM94 51l6-2 1 5-6 1ZM98 33l5 2-2 5-5-2Z" />
+          <path stroke="none" fill="#fff8df" d="M17 51l5 2-2 5-5-2ZM39 69l4-4 3 3-4 4ZM33 29l5-2 1 4-5 1ZM46 37l5 1-1 5-5-2ZM58 49l5-1 1 4-4 2ZM65 61l4-2 2 5-4 1ZM68 93l4-4 3 4-4 3ZM84 82l4-4 3 4-4 3ZM94 51l6-2 1 5-6 1ZM98 33l5 2-2 5-5-2Z" />
         </g>
         <path stroke-width="3.7" stroke-linecap="square" d="M5 17l7 5M18 7l3 8M95 98l5 8M106 87l8 3" />
         <path fill="#fff8df" stroke-width="2.5" d="M14 88Q15 98 24 99 16 100 14 110 12 101 4 99 13 97 14 88Z" />
