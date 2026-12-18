@@ -11,7 +11,7 @@ let store: TournamentStore | undefined;
 export function database() {
   const uri = env.MONGODB_URI || (dev ? 'mongodb://127.0.0.1:27017' : '');
   if (!uri) throw new Error('MONGODB_URI is required');
-  return store ??= new TournamentStore(uri);
+  return store ??= new TournamentStore(uri, env.MONGODB_DB || 'bracket_clash_dev');
 }
 
 export function codeParam(value: string | undefined) {
