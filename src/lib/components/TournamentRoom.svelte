@@ -975,10 +975,6 @@
             {/if}
           </div>
 
-          {#if demo}
-            <p class="mc-vote-rule-note">Your vote reveals the result.</p>
-          {/if}
-
           {#if voted && match.status === 'open'}
             <p class="mc-status-note" style="text-align: center; color: var(--ink);">
               You voted in this matchup.
